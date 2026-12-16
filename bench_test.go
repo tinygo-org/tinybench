@@ -9,6 +9,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 )
 
 func BenchmarkAll(b *testing.B) {
@@ -81,12 +82,13 @@ func BenchmarkAll(b *testing.B) {
 func runBench(b *testing.B, name, binary string, benchFlags []string, ensureCompile func(b *testing.B)) {
 	b.Helper()
 	b.Run(name, func(b *testing.B) {
-		var err error
 		b.StopTimer()
 		ensureCompile(b)
 		b.StartTimer()
+		var user, sys time.Duration
 		for i := 0; i < b.N; i++ {
-			err = exec.Command(binary, benchFlags...).Run()
+			cmd := exec.Command(binary, benchFlags...)
+			err := cmd.Run()
 			if err != nil {
 				out, err2 := exec.Command(binary, benchFlags...).CombinedOutput()
 				if err2 != nil {
@@ -97,7 +99,11 @@ func runBench(b *testing.B, name, binary string, benchFlags []string, ensureComp
 				}
 				b.Fatalf("running program %s: %s", name, err)
 			}
+			user += cmd.ProcessState.UserTime()
+			sys += cmd.ProcessState.SystemTime()
 		}
+		b.ReportMetric(float64(user.Nanoseconds())/float64(b.N), "user-ns/op")
+		b.ReportMetric(float64(sys.Nanoseconds())/float64(b.N), "sys-ns/op")
 	})
 }
 
