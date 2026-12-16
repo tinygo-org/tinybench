@@ -2,9 +2,10 @@ package main
 
 import (
 	_ "embed"
-	"regexp"
 	"strings"
 	"testing"
+
+	"tinybench"
 )
 
 //go:embed test.txt
@@ -15,20 +16,18 @@ func TestParseBench(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// Count the compilers in test.txt so the test does not change when one is added.
-	compilers := map[string]bool{}
-	for _, m := range regexp.MustCompile(`compiler="([^"]+)"`).FindAllStringSubmatch(input, -1) {
-		compilers[m[1]] = true
+	if len(l) != len(tinybench.Compilers) {
+		t.Fatalf("got %d compilers, want %d", len(l), len(tinybench.Compilers))
 	}
-	if len(compilers) == 0 || len(l) != len(compilers) {
-		t.Fatalf("got %d compilers, want %d", len(l), len(compilers))
-	}
-	for _, lang := range l {
-		if !compilers[lang.Compiler] {
-			t.Errorf("unexpected compiler %q", lang.Compiler)
+	for _, c := range tinybench.Compilers {
+		found := false
+		for _, lang := range l {
+			if lang.Compiler == c.Compiler && len(lang.Results) > 0 {
+				found = true
+			}
 		}
-		if len(lang.Results) == 0 {
-			t.Errorf("%s: no results", lang.Compiler)
+		if !found {
+			t.Errorf("no results for %s", c.Compiler)
 		}
 	}
 }
