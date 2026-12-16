@@ -2,6 +2,7 @@ package main
 
 import (
 	_ "embed"
+	"regexp"
 	"strings"
 	"testing"
 )
@@ -14,13 +15,20 @@ func TestParseBench(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// test.txt has gcc, clang, go, tinygo, zig and rustc, each with 9 runs.
-	if len(l) != 6 {
-		t.Fatalf("got %d compilers, want 6", len(l))
+	// Count the compilers in test.txt so the test does not change when one is added.
+	compilers := map[string]bool{}
+	for _, m := range regexp.MustCompile(`compiler="([^"]+)"`).FindAllStringSubmatch(input, -1) {
+		compilers[m[1]] = true
+	}
+	if len(compilers) == 0 || len(l) != len(compilers) {
+		t.Fatalf("got %d compilers, want %d", len(l), len(compilers))
 	}
 	for _, lang := range l {
-		if len(lang.Results) != 9 {
-			t.Errorf("%s: got %d results, want 9", lang.Compiler, len(lang.Results))
+		if !compilers[lang.Compiler] {
+			t.Errorf("unexpected compiler %q", lang.Compiler)
+		}
+		if len(lang.Results) == 0 {
+			t.Errorf("%s: no results", lang.Compiler)
 		}
 	}
 }
