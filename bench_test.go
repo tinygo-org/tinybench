@@ -13,7 +13,8 @@ import (
 
 func BenchmarkAll(b *testing.B) {
 	benchnames := setup()
-	for i, c := range Compilers {
+	compilers := Compilers()
+	for i, c := range compilers {
 		version, err := c.VersionCommand.Output()
 		if err != nil {
 			b.Logf("skipping all benchmarks for compiler %q", c.Compiler)
@@ -24,7 +25,7 @@ func BenchmarkAll(b *testing.B) {
 		if !ok {
 			b.Fatalf("unable to parse version for %s compiler from version output:\n%s", c.Compiler, version)
 		}
-		Compilers[i].Version = [3]int{vMajor, vMinor, vPatch}
+		compilers[i].Version = [3]int{vMajor, vMinor, vPatch}
 		b.Logf("found compiler %s %d.%d.%d", c.Compiler, vMajor, vMinor, vPatch)
 	}
 	b.Logf("looking for benchmarks in %v", benchnames)
@@ -38,7 +39,7 @@ func BenchmarkAll(b *testing.B) {
 		}
 
 		cases := strings.Split(casesJoined, "\n")
-		for _, compiler := range Compilers {
+		for _, compiler := range compilers {
 			if !compiler.CanRun() {
 				continue // skip compiler benchmark.
 			}
